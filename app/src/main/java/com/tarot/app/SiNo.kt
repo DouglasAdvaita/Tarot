@@ -63,6 +63,7 @@ fun SiNoScreen(onVolver: () -> Unit) {
     var sonido by remember { mutableStateOf(false) }
     var orden by remember { mutableStateOf((0..6).toList()) }
     var barajando by remember { mutableStateOf(false) }
+    var apiladas by remember { mutableStateOf(false) }
 
     // Al entrar en BARAJAR las cartas se deslizan hasta el abanico; al pulsar BARAJAR
     // se intercambian de posición varias veces (como mezclándose) y luego se asigna un mazo nuevo.
@@ -76,8 +77,10 @@ fun SiNoScreen(onVolver: () -> Unit) {
                 mazo = nuevaTirada(List(7) { "" })
                 elegida = null
                 barajando = false
+                apiladas = true
                 orden = (0..6).toList()
             } else {
+                apiladas = false
                 orden = listOf(6, 5, 4, 3, 2, 1, 0)
                 delay(80)
                 orden = (0..6).toList()
@@ -129,15 +132,21 @@ fun SiNoScreen(onVolver: () -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         mazo.forEachIndexed { i, _ ->
-                            val slot = orden.getOrElse(i) { i }
+                            val slot = if (apiladas) 3 else orden.getOrElse(i) { i }
                             val duracion = if (barajando) 170 else 380
-                            val xAnim by animateDpAsState(46.dp * (slot - 3), tween(duracion), label = "barajarX")
-                            val yAnim by animateDpAsState((abs(slot - 3) * 8).dp, tween(duracion), label = "barajarY")
+                            val xAnim by animateDpAsState(
+                                46.dp * (slot - 3) + (if (apiladas) (i * 1).dp else 0.dp),
+                                tween(duracion), label = "barajarX"
+                            )
+                            val yAnim by animateDpAsState(
+                                if (apiladas) (i * 2).dp else (abs(slot - 3) * 8).dp,
+                                tween(duracion), label = "barajarY"
+                            )
                             val rotAnim by animateFloatAsState((slot - 3) * 2.5f, tween(duracion), label = "barajarRot")
                             Box(
                                 modifier = Modifier
                                     .offset(x = xAnim, y = yAnim)
-                                    .zIndex(if (barajando) 10f + i else slot.toFloat())
+                                    .zIndex(if (apiladas) i.toFloat() else if (barajando) 10f + i else slot.toFloat())
                                     .graphicsLayer {
                                         rotationZ = rotAnim
                                         val escala = if (barajando) 1.06f else 1f
@@ -146,13 +155,28 @@ fun SiNoScreen(onVolver: () -> Unit) {
                                     }
                                     .width(134.dp)
                                     .clickable(enabled = !barajando) {
-                                        elegida = i
-                                        fase = FaseSiNo.ELEGIDA
+                                        if (apiladas) {
+                                            apiladas = false
+                                        } else {
+                                            elegida = i
+                                            fase = FaseSiNo.ELEGIDA
+                                        }
                                     }
                             ) {
                                 DorsoCarta(Modifier.fillMaxSize())
                             }
                         }
+                    }
+                    if (apiladas) {
+                        Text(
+                            "Toca el mazo para extender las cartas",
+                            color = RosaTitulo,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 262.dp)
+                        )
                     }
                     BotonBarajar(
                         activo = true,

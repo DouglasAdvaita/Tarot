@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -198,6 +200,7 @@ fun AprenderScreen(onVolver: () -> Unit) {
     val contexto = LocalContext.current
     val prefs = remember { contexto.getSharedPreferences("aprender_tarot", 0) }
     var record by remember { mutableIntStateOf(prefs.getInt("record", 0)) }
+    var verInfo by remember { mutableStateOf(false) }
 
     var pregunta by remember { mutableStateOf(nuevaPreguntaJuego()) }
     var elegida by remember { mutableStateOf<String?>(null) }
@@ -209,28 +212,8 @@ fun AprenderScreen(onVolver: () -> Unit) {
     var mejorRacha by remember { mutableIntStateOf(0) }
     var vidas by remember { mutableIntStateOf(3) }
     var ultimoPuntos by remember { mutableIntStateOf(0) }
-    var tiempo by remember { mutableIntStateOf(15) }
 
     val nivel = aciertos / 5 + 1
-    val tiempoTotal = maxOf(8, 17 - nivel)
-
-    LaunchedEffect(pregunta) {
-        tiempo = tiempoTotal
-        var restante = tiempoTotal
-        while (restante > 0) {
-            delay(1000)
-            if (elegida != null) return@LaunchedEffect
-            restante--
-            tiempo = restante
-        }
-        if (elegida == null) {
-            elegida = "__sin_respuesta__"
-            intentadas++
-            vidas--
-            racha = 0
-            ultimoPuntos = 0
-        }
-    }
 
     LaunchedEffect(vidas) {
         if (vidas <= 0 && puntos > record) {
@@ -247,7 +230,7 @@ fun AprenderScreen(onVolver: () -> Unit) {
             aciertos++
             racha++
             if (racha > mejorRacha) mejorRacha = racha
-            val ganado = 100 + (racha - 1) * 10 + tiempo * 2
+            val ganado = 100 + (racha - 1) * 10
             puntos += ganado
             ultimoPuntos = ganado
         } else {
@@ -276,7 +259,7 @@ fun AprenderScreen(onVolver: () -> Unit) {
 
     FondoEstrellado {
         Column(modifier = Modifier.fillMaxWidth()) {
-            BarraSuperior("Aprender Tarot", esMenu = false) { onVolver() }
+            BarraSuperior("Aprender Tarot", esMenu = false, onPuntos = { verInfo = true }) { onVolver() }
             Column(
                 modifier = Modifier
                     .padding(horizontal = 20.dp, vertical = 14.dp)
@@ -295,28 +278,7 @@ fun AprenderScreen(onVolver: () -> Unit) {
                     Spacer(Modifier.width(14.dp))
                     Text("Nivel $nivel", color = RosaTitulo, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(Color.White.copy(alpha = 0.15f))
-                            .border(1.dp, RosaBorde, RoundedCornerShape(5.dp))
-                    ) {
-                        val fraccion = if (tiempoTotal > 0) tiempo.toFloat() / tiempoTotal else 0f
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(fraccion.coerceIn(0f, 1f))
-                                .height(10.dp)
-                                .background(if (fraccion > 0.35f) Color(0xFF2FA84F) else Color(0xFFC0392B))
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text("⏱ ${tiempo}s", color = RosaTitulo, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
 
                 if (vidas <= 0) {
                     PanelInterpretacion(
@@ -412,5 +374,15 @@ fun AprenderScreen(onVolver: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
             }
         }
+    }
+    if (verInfo) {
+        AlertDialog(
+            onDismissRequest = { verInfo = false },
+            title = { Text("Cómo jugar") },
+            text = { Text("Responde preguntas sobre las cartas para ganar puntos: aciertos seguidos dan bonus. Tienes 3 vidas y subes de nivel cada 5 aciertos. El botón de ayuda muestra el texto del significado y resta 50 puntos. Pulsa la flecha para volver al menú.") },
+            confirmButton = {
+                TextButton(onClick = { verInfo = false }) { Text("Entendido") }
+            }
+        )
     }
 }

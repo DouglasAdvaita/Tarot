@@ -1,5 +1,6 @@
 package com.tarot.app
 
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -7,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,8 +54,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -161,7 +166,7 @@ fun FondoEstrellado(contenido: @Composable () -> Unit) {
 }
 
 @Composable
-fun BarraSuperior(titulo: String, esMenu: Boolean, onAccion: () -> Unit) {
+fun BarraSuperior(titulo: String, esMenu: Boolean, onPuntos: (() -> Unit)? = null, onAccion: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -197,7 +202,7 @@ fun BarraSuperior(titulo: String, esMenu: Boolean, onAccion: () -> Unit) {
                 fontSize = 26.sp,
                 modifier = Modifier
                     .padding(horizontal = 10.dp)
-                    .clickable { onAccion() }
+                    .clickable(enabled = onPuntos != null) { onPuntos?.invoke() }
             )
         }
     }
@@ -207,8 +212,36 @@ fun BarraSuperior(titulo: String, esMenu: Boolean, onAccion: () -> Unit) {
 
 @Composable
 fun DorsoCarta(modifier: Modifier = Modifier) {
-    // Dorso ornamentado estilo Rider-Waite: marco crema/dorado con punteado, campo azul,
-    // doble filete dorado, esquinas florales y medallón oval central con estrella.
+    // Escaneo real del dorso Rider-Waite de 1909 (Rosas y Lirios), recortado en assets/cartas/dorso.jpg.
+    val contexto = LocalContext.current
+    val imagenDorso = remember {
+        try {
+            contexto.assets.open("cartas/dorso.jpg").use { BitmapFactory.decodeStream(it) }
+        } catch (e: Exception) {
+            null
+        }
+    }
+    if (imagenDorso != null) {
+        Box(
+            modifier = modifier
+                .aspectRatio(0.62f)
+                .clip(RoundedCornerShape(10.dp))
+        ) {
+            Image(
+                bitmap = imagenDorso.asImageBitmap(),
+                contentDescription = "Dorso de la carta",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .border(2.dp, Color(0xFF8A6D2F), RoundedCornerShape(10.dp))
+            )
+        }
+        return
+    }
+    // Dorso dibujado de respaldo (marco crema/dorado, campo azul, medallón central con estrella) si faltara la imagen.
     val crema = Color(0xFFE3CE96)
     val dorado = Color(0xFFBFA15F)
     val doradoOscuro = Color(0xFF8A6D2F)
@@ -493,10 +526,11 @@ fun nuevaTirada(posiciones: List<String>): List<CartaEnTirada> =
 private fun TiradaScreen(modo: Modo, onVolver: () -> Unit) {
     var cartas by remember(modo) { mutableStateOf(nuevaTirada(modo.posiciones)) }
     var reveladas by remember(modo) { mutableStateOf<Set<Int>>(emptySet()) }
+    var verInfo by remember { mutableStateOf(false) }
 
     FondoEstrellado {
         Column(modifier = Modifier.fillMaxSize()) {
-            BarraSuperior(modo.titulo, esMenu = false) { onVolver() }
+            BarraSuperior(modo.titulo, esMenu = false, onPuntos = { verInfo = true }) { onVolver() }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -560,6 +594,16 @@ private fun TiradaScreen(modo: Modo, onVolver: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
+    if (verInfo) {
+        AlertDialog(
+            onDismissRequest = { verInfo = false },
+            title = { Text("Cómo jugar") },
+            text = { Text("Toca las cartas boca abajo para revelarlas y leer su significado. Pulsa la flecha de arriba a la izquierda para volver al menú.") },
+            confirmButton = {
+                TextButton(onClick = { verInfo = false }) { Text("Entendido") }
+            }
+        )
     }
 }
 

@@ -1,5 +1,8 @@
 package com.tarot.app
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +26,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +46,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 private enum class FaseSiNo { INTRO, BARAJAR, ELEGIDA, RESULTADO }
 
@@ -55,6 +61,29 @@ fun SiNoScreen(onVolver: () -> Unit) {
     var mazo by remember { mutableStateOf(nuevaTirada(List(7) { "" })) }
     var elegida by remember { mutableStateOf<Int?>(null) }
     var sonido by remember { mutableStateOf(false) }
+    var orden by remember { mutableStateOf((0..6).toList()) }
+    var barajando by remember { mutableStateOf(false) }
+
+    // Al entrar en BARAJAR las cartas se deslizan hasta el abanico; al pulsar BARAJAR
+    // se intercambian de posición varias veces (como mezclándose) y luego se asigna un mazo nuevo.
+    LaunchedEffect(fase, barajando) {
+        if (fase == FaseSiNo.BARAJAR) {
+            if (barajando) {
+                repeat(5) {
+                    orden = orden.shuffled()
+                    delay(170)
+                }
+                mazo = nuevaTirada(List(7) { "" })
+                elegida = null
+                barajando = false
+                orden = (0..6).toList()
+            } else {
+                orden = listOf(6, 5, 4, 3, 2, 1, 0)
+                delay(80)
+                orden = (0..6).toList()
+            }
+        }
+    }
 
     FondoEstrellado {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -100,13 +129,23 @@ fun SiNoScreen(onVolver: () -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         mazo.forEachIndexed { i, _ ->
-                            val despl = i - 3
+                            val slot = orden.getOrElse(i) { i }
+                            val duracion = if (barajando) 170 else 380
+                            val xAnim by animateDpAsState(46.dp * (slot - 3), tween(duracion), label = "barajarX")
+                            val yAnim by animateDpAsState((abs(slot - 3) * 8).dp, tween(duracion), label = "barajarY")
+                            val rotAnim by animateFloatAsState((slot - 3) * 2.5f, tween(duracion), label = "barajarRot")
                             Box(
                                 modifier = Modifier
-                                    .offset(x = (despl * 46).dp, y = (abs(despl) * 8).dp)
-                                    .graphicsLayer { rotationZ = despl * 2.5f }
+                                    .offset(x = xAnim, y = yAnim)
+                                    .zIndex(if (barajando) 10f + i else slot.toFloat())
+                                    .graphicsLayer {
+                                        rotationZ = rotAnim
+                                        val escala = if (barajando) 1.06f else 1f
+                                        scaleX = escala
+                                        scaleY = escala
+                                    }
                                     .width(134.dp)
-                                    .clickable {
+                                    .clickable(enabled = !barajando) {
                                         elegida = i
                                         fase = FaseSiNo.ELEGIDA
                                     }
@@ -117,7 +156,7 @@ fun SiNoScreen(onVolver: () -> Unit) {
                     }
                     BotonBarajar(
                         activo = true,
-                        onClick = { mazo = nuevaTirada(List(7) { "" }) },
+                        onClick = { if (!barajando) barajando = true },
                         modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 34.dp)
                     )
                 }

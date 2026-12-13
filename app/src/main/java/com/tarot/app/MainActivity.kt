@@ -302,7 +302,7 @@ private fun CartaGirable(enTirada: CartaEnTirada, revelada: Boolean, onRevelar: 
                     .fillMaxSize()
                     .graphicsLayer { rotationY = 180f }
             ) {
-                FrenteCarta(enTirada.carta, enTirada.reverso, Modifier.fillMaxSize())
+                FrenteReal(enTirada.carta, enTirada.reverso, Modifier.fillMaxSize())
             }
         }
     }
@@ -530,7 +530,7 @@ private fun AprenderScreen(onVolver: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text("Aciertos: $aciertos de $intentadas", color = RosaTitulo, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
-                FrenteCarta(pregunta.carta, reverso = false, modifier = Modifier.width(130.dp))
+                FrenteReal(pregunta.carta, reverso = false, modifier = Modifier.width(130.dp))
                 Spacer(Modifier.height(20.dp))
                 for (opcion in pregunta.opciones) {
                     val esCorrecta = opcion == pregunta.carta.nombre

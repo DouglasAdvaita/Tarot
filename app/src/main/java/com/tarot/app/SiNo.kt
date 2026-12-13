@@ -133,7 +133,7 @@ fun SiNoScreen(onVolver: () -> Unit) {
                     ) {
                         Text(enTirada.carta.nombre, color = Color.White, fontSize = 19.sp, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(14.dp))
-                        FrenteCarta(enTirada.carta, enTirada.reverso, Modifier.width(140.dp))
+                        FrenteReal(enTirada.carta, enTirada.reverso, Modifier.width(140.dp))
                     }
                     Box(
                         modifier = Modifier
@@ -192,7 +192,7 @@ fun SiNoScreen(onVolver: () -> Unit) {
                             ) {
                                 Text(enTirada.carta.nombre, color = Color.White, fontSize = 18.sp, textAlign = TextAlign.Center)
                                 Spacer(Modifier.height(10.dp))
-                                FrenteCarta(enTirada.carta, enTirada.reverso, Modifier.fillMaxWidth())
+                                FrenteReal(enTirada.carta, enTirada.reverso, Modifier.fillMaxWidth())
                             }
                             Spacer(Modifier.height(20.dp))
                             Text(respuesta, color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
